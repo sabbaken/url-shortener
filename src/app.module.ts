@@ -6,6 +6,7 @@ import { UrlsModule } from './urls/urls.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './db/database.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { DatabaseModule } from './db/database.module';
     UsersModule,
     UrlsModule,
     AnalyticsModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

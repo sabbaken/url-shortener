@@ -2,7 +2,7 @@ import { DataSource, DataSourceOptions } from 'typeorm';
 import { config } from 'dotenv';
 import { ConfigService } from '@nestjs/config';
 import * as path from 'path';
-import { toBoolean } from '../shared/helpers/toBoolean';
+import { toBoolean } from '../common/helpers/toBoolean';
 
 config();
 
