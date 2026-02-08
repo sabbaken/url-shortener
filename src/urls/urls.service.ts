@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, Repository } from 'typeorm';
@@ -10,6 +11,7 @@ import { Url } from './entities/url.entity';
 import * as crypto from 'crypto';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { User, UserPlan } from '../users/entities/user.entity';
+import { startOfMonth, endOfMonth } from 'date-fns';
 
 @Injectable()
 export class UrlsService {
@@ -27,7 +29,7 @@ export class UrlsService {
   async shorten(user: User, originalUrl: string) {
     await this.checkQuota(user);
 
-    const shortCode = this.generateShortCode();
+    const shortCode = await this.generateUniqueShortCode();
 
     const url = this.urlRepository.create({
       originalUrl,
@@ -65,10 +67,10 @@ export class UrlsService {
     return this.analyticsService.getStatsByUrlId(url.id);
   }
 
-  private async checkQuota(user: User) {
+  async getUsageDetails(user: User) {
     const now = new Date();
-    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const firstDay = startOfMonth(now);
+    const lastDay = endOfMonth(now);
 
     const count = await this.urlRepository.count({
       where: {
@@ -78,11 +80,51 @@ export class UrlsService {
     });
 
     const limit = this.LIMITS[user.plan];
-    if (count >= limit) {
+
+    return {
+      plan: user.plan,
+      month: now.toLocaleString('default', { month: 'long', year: 'numeric' }),
+      usage: count,
+      limit: limit,
+      remaining: Math.max(0, limit - count),
+    };
+  }
+
+  private async checkQuota(user: User) {
+    const { usage, limit } = await this.getUsageDetails(user);
+
+    if (usage >= limit) {
       throw new BadRequestException(
         `Monthly quota reached for ${user.plan} plan (${limit} URLs/month)`,
       );
     }
+  }
+
+  // LIMITATION:
+  // This involves random guessing. It gets slow as the database fills up and can fail
+  // if two users grab the same code at the exact same time.
+  //
+  // BETTER WAY:
+  // Use a simple number counter (like the database ID 1, 2, 3...) and convert it to
+  // letters (Base62). This guarantees a unique code instantly without checking.
+  private async generateUniqueShortCode(): Promise<string> {
+    const MAX_RETRIES = 10;
+    for (let i = 0; i < MAX_RETRIES; i++) {
+      const shortCode = this.generateShortCode();
+
+      const existing = await this.urlRepository.findOne({
+        where: { shortCode },
+        select: ['id'],
+      });
+
+      if (!existing) {
+        return shortCode;
+      }
+    }
+
+    throw new InternalServerErrorException(
+      'Failed to generate unique short code. Please try again.',
+    );
   }
 
   private generateShortCode(): string {

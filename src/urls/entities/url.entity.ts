@@ -5,6 +5,7 @@ import {
   CreateDateColumn,
   ManyToOne,
   OneToMany,
+  Index,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { UrlClick } from '../../analytics/entities/analytics.entity';
@@ -17,6 +18,7 @@ export class Url {
   @Column()
   originalUrl: string;
 
+  @Index()
   @Column({ unique: true, length: 8 })
   shortCode: string;
 

@@ -1,4 +1,3 @@
-// api-key.guard.ts
 import {
   CanActivate,
   ExecutionContext,
@@ -19,7 +18,6 @@ export class ApiKeyGuard implements CanActivate {
       throw new UnauthorizedException('API Key is missing');
     }
 
-    // Use service to find user
     const user = await this.usersService.findByApiKey(apiKey);
 
     if (!user) {
