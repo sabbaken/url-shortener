@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User, UserPlan } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class UsersService {
@@ -20,7 +20,7 @@ export class UsersService {
       throw new ConflictException('Email already in use');
     }
 
-    const apiKey = `usr_${uuidv4().replace(/-/g, '')}`;
+    const apiKey = `usr_${randomUUID().replace(/-/g, '')}`;
 
     const user = this.userRepository.create({
       email: createUserDto.email,
