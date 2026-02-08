@@ -5,7 +5,6 @@ import {
   Param,
   Post,
   Req,
-  Request,
   Res,
   UseGuards,
 } from '@nestjs/common';
@@ -15,7 +14,11 @@ import { ApiKeyGuard } from '../auth/guards/api-key.guard';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { CreateUrlDto } from './dto/create-url.dto';
 import { ConfigService } from '@nestjs/config';
+import { ApiSecurity, ApiTags } from '@nestjs/swagger';
+import { ActiveUser } from '../common/decorators/active-user.decorator';
+import { User } from '../users/entities/user.entity';
 
+@ApiTags('Urls')
 @Controller()
 export class UrlsController {
   constructor(
@@ -25,16 +28,17 @@ export class UrlsController {
   ) {}
 
   @Post('url/shorten')
+  @ApiSecurity('x-api-key')
   @UseGuards(ApiKeyGuard)
-  async shorten(@Request() req, @Body() dto: CreateUrlDto) {
-    const result = await this.urlsService.shorten(req.user, dto.originalUrl);
+  async shorten(@ActiveUser() user: User, @Body() dto: CreateUrlDto) {
+    const result = await this.urlsService.shorten(user, dto.originalUrl);
 
     const baseUrl = this.configService.get<string>(
       'BASE_URL',
       'http://localhost:3000',
     );
 
-    const { user, ...urlData } = result;
+    const { user: owner, ...urlData } = result;
 
     return {
       ...urlData,
@@ -43,9 +47,13 @@ export class UrlsController {
   }
 
   @Get('url/:shortCode/stats')
+  @ApiSecurity('x-api-key')
   @UseGuards(ApiKeyGuard)
-  async getStats(@Request() req, @Param('shortCode') shortCode: string) {
-    return this.urlsService.getStats(req.user, shortCode);
+  async getStats(
+    @ActiveUser() user: User,
+    @Param('shortCode') shortCode: string,
+  ) {
+    return this.urlsService.getStats(user, shortCode);
   }
 
   @Get(':shortCode')
